@@ -1,29 +1,22 @@
 # TalentHub (Job Application System)
 
-TalentHub is a full-stack Job Application management and tracking system designed to streamline recruitment workflows. The system features a robust, reactive, and transactional backend built using **Java 21**, **Spring Boot 4.x**, **Spring Data JPA**, and **PostgreSQL**, paired with a modern React frontend.
+TalentHub is a full-stack Job Application management and tracking system designed to streamline recruitment workflows. The system features a robust, reactive, and transactional backend built using **Java 21**, **Spring Boot 4.x**, **Spring Data JPA**, **Spring Security**, and **PostgreSQL**, paired with a modern React frontend.
 
-This document details the backend architecture, API contract, database schema, and step-by-step setup guides to help you run and develop the application.
 
 ---
 
 ## 🏗️ System Architecture
 
-The application is structured as a decoupled client-server architecture:
+The application is structured as a decoupled client-server architecture secured by stateless JSON Web Tokens (JWT):
 
-```mermaid
-graph TD
-    Client[React Frontend - Port 3000] -->|HTTP REST Requests| Controller[Spring REST Controller - Port 8080]
-    Controller -->|Injects| Service[Job Service Layer]
-    Service -->|Injects| Repository[Spring Data JPA Repository]
-    Repository -->|JPA/Hibernate Queries| DB[(PostgreSQL Database)]
-```
 
 ---
 
 ## 🛠️ Backend Tech Stack
 
 - **Core Platform:** Java 21 (JDK 21)
-- **Framework:** Spring Boot 4.0.6 (Spring Web MVC, Spring Data JPA)
+- **Framework:** Spring Boot 4.0.6 (Spring Web MVC, Spring Data JPA, Spring AOP)
+- **Security & Authorization:** Spring Security, JWT (JSON Web Token), BCrypt Password Hashing
 - **Database:** PostgreSQL (v12+)
 - **ORM / Persistence:** Hibernate 6.x (JPA Provider)
 - **Build & Dependency Tool:** Apache Maven
@@ -39,25 +32,54 @@ The backend follows clean, layered architecture principles to enforce separation
 JobAppBackend/
 ├── src/main/java/org/shivang/jobapp/
 │   ├── JobAppApplication.java    # Application entry point
-│   ├── JobController.java        # REST Controller exposing endpoints
+│   ├── aop/
+│   │   └── LoggingAspect.java    # Spring AOP aspect for logging & monitoring
+│   ├── config/
+│   │   ├── JwtFilter.java        # Custom filter to parse and validate JWT tokens
+│   │   └── SecurityConfig.java    # Configures stateless filter chain, authentication provider, and CORS
+│   ├── controller/
+│   │   ├── JobController.java    # REST Controller for Job Post actions
+│   │   └── UserController.java   # REST Controller for Register and Login actions
 │   ├── model/
-│   │   └── JobPost.java          # JPA Entity representing a Job Post
+│   │   ├── JobPost.java          # JPA Entity representing a Job Post
+│   │   ├── User.java             # JPA Entity representing a Recruiter/User
+│   │   └── UserPrincipal.java    # Custom UserDetails implementation for security
 │   ├── repo/
-│   │   └── JobRepo.java          # JPA Repository for database access
+│   │   ├── JobRepo.java          # JPA Repository for Job Posts database access
+│   │   └── UserRepo.java         # JPA Repository for Users database access
 │   └── service/
-│       └── JobService.java       # Business logic layer
+│       ├── JobService.java       # Job posts business logic
+│       ├── JwtService.java       # Service to create, parse, and validate JWT tokens
+│       ├── MyUserDetailsService.java # Service to load user details from database
+│       └── UserService.java      # Service to save new user details with password hashing
 └── src/main/resources/
-    └── application.properties    # Backend config (DB credentials, hibernate settings)
+    └── application.properties    # Backend configuration (database credentials, hibernate settings)
 ```
+
+---
+
+## 🔐 Spring Security & JWT Architecture
+
+Access to protected endpoints is regulated via Spring Security using stateless JWT verification:
+
+
+---
+
+## 🧩 Aspect-Oriented Programming (Spring AOP)
+
+To maintain clean cross-cutting concerns, the project implements Spring AOP for centralized logging and performance auditing:
+
+- **Method Tracking:** Automatically logs entry (with arguments) and successful exit (with results) for all methods in the presentation (`JobController`, `UserController`) and service (`JobService`) layers.
+- **Exception Auditing:** Intercepts and logs any execution exceptions thrown across the layer boundaries.
+- **Performance Profiling:** Uses `@Around` advice to audit execution time (in milliseconds) for all database transactions in the service layer, writing results to the system log output.
 
 ---
 
 ## 🛢️ Database Schema & Configuration
 
-### Entity Mapping (`JobPost`)
+### Entity Mapping (`JobPost` & `User`)
 
-The database model is mapped directly to a PostgreSQL table using JPA annotations:
-
+#### JobPost Entity
 | Java Field | Database Column | SQL Datatype | Constraints / Details |
 | :--- | :--- | :--- | :--- |
 | `postId` | `post_id` | `INTEGER` | Primary Key (`@Id`) |
@@ -65,6 +87,13 @@ The database model is mapped directly to a PostgreSQL table using JPA annotation
 | `postDesc` | `post_desc` | `VARCHAR` | Detailed job description |
 | `reqExperience` | `req_experience`| `INTEGER` | Required years of experience |
 | `postTechStack` | `post_tech_stack`| `ARRAY` / `BYTEA` | List of required technologies (mapped as collection) |
+
+#### User Entity
+| Java Field | Database Column | SQL Datatype | Constraints / Details |
+| :--- | :--- | :--- | :--- |
+| `id` | `id` | `INTEGER` | Primary Key, Auto-Increment |
+| `username` | `username` | `VARCHAR` | Unique Username |
+| `password` | `password` | `VARCHAR` | Hashed BCrypt password |
 
 ### Database Configuration (`application.properties`)
 
@@ -87,47 +116,6 @@ spring.jpa.show-sql=true
 > [!NOTE]
 > By default, `spring.jpa.hibernate.ddl-auto` is set to `update` to automatically create and align the schema structure with the model annotations on startup.
 
----
-
-## 🔌 API Endpoints Reference
-
-All REST endpoints are exposed relative to the base URL `http://localhost:8080/`.
-
-| HTTP Method | Endpoint | Request Body | Response Type | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| **GET** | `/jobPosts` | *None* | `List<JobPost>` | Retrieves all job posts currently in the database. |
-| **GET** | `/jobPost/{postId}` | *None* | `JobPost` | Retrieves a single job post by its unique ID. Returns an empty object if not found. |
-| **POST** | `/jobPost` | `JobPost` JSON | `JobPost` | Creates a new job post. Returns the saved entity details. |
-| **PUT** | `/jobPost` | `JobPost` JSON | `JobPost` | Updates an existing job post matching the `postId`. Returns updated entity. |
-| **DELETE** | `/jobPost/{jobId}` | *None* | `String` (`"Deleted"`) | Deletes the job post with the specified ID. |
-| **GET** | `/jobPosts/keyword/{keyword}` | *None* | `List<JobPost>` | Performs a fuzzy search on the job profile or description matching the keyword. |
-| **GET** | `/load` | *None* | `String` (`"success"`) | Seed endpoint to populate the PostgreSQL database with initial mock job data. |
-
-### Sample Payloads
-
-#### Create/Update Job Post (`POST` or `PUT` to `/jobPost`)
-```json
-{
-  "postId": 6,
-  "postProfile": "Backend Engineer",
-  "postDesc": "Looking for a Spring Boot expert to design scalable microservices and APIs.",
-  "reqExperience": 4,
-  "postTechStack": ["Java", "Spring Boot", "PostgreSQL", "Docker", "REST API"]
-}
-```
-
-#### Search Job Posts (`GET` to `/jobPosts/keyword/Java`)
-```json
-[
-  {
-    "postId": 1,
-    "postProfile": "Software Engineer",
-    "postDesc": "Exciting opportunity for a skilled software engineer.",
-    "reqExperience": 3,
-    "postTechStack": ["Java", "Spring", "SQL", "API"]
-  }
-]
-```
 
 ---
 
@@ -161,15 +149,9 @@ cd JobAppBackend
 ./mvnw clean spring-boot:run
 ```
 
-The server will start on port **8080**. You can test the health of the connection by seeding the database:
-```bash
-curl http://localhost:8080/load
-```
-If configured correctly, you should receive a `success` response, and the mock data will populate your PostgreSQL database.
-
 ---
 
-### Step 3: Running the React Frontend (Optional / Client-side)
+### Step 3: Running the React Frontend
 In a new terminal window, navigate to the frontend directory:
 
 ```bash
@@ -182,17 +164,3 @@ npm install
 npm start
 ```
 The client will start on port **3000** and will automatically establish CORS-compliant communication with the backend APIs.
-
----
-
-## 🧪 Search Mechanism
-
-The search feature is powered by Spring Data JPA query derivation. In `JobRepo.java`:
-```java
-List<JobPost> findByPostProfileContainingOrPostDescContaining(String postProfile, String postDesc);
-```
-When a keyword is provided, the service layer queries the database with matching substrings:
-* `postProfile` contains `keyword` **OR**
-* `postDesc` contains `keyword`
-
-This ensures instant, database-indexed search functionality without complex setups.

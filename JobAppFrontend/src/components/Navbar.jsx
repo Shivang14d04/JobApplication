@@ -10,7 +10,7 @@ import {
 } from "@mui/material";
 import WorkOutlineIcon from '@mui/icons-material/WorkOutline';
 
-const Navbar = () => {
+const Navbar = ({ isAuthenticated, onLogout }) => {
   const location = useLocation();
 
   const isActive = (path) => {
@@ -33,7 +33,6 @@ const Navbar = () => {
     >
       <Container maxWidth="xl">
         <Toolbar disableGutters sx={{ justifyContent: 'space-between', height: '70px' }}>
-          {/* Logo Brand */}
           <Stack 
             component={Link} 
             to="/" 
@@ -66,68 +65,68 @@ const Navbar = () => {
             </Typography>
           </Stack>
 
-          {/* Nav Items */}
-          <Stack direction="row" spacing={1} alignItems="center">
-            <Button
-              component={Link}
-              to="/"
-              variant={isActive('/') ? "contained" : "text"}
-              color="primary"
-              sx={{
-                borderRadius: '20px',
-                fontWeight: 600,
-                px: 3,
-                boxShadow: isActive('/') ? '0 4px 12px rgba(99, 102, 241, 0.2)' : 'none',
-                backgroundColor: isActive('/') ? 'primary.main' : 'transparent',
-                color: isActive('/') ? '#ffffff' : 'text.primary',
-                '&:hover': {
-                  backgroundColor: isActive('/') ? 'primary.dark' : 'rgba(99, 102, 241, 0.08)',
-                  transform: 'translateY(-1px)',
-                }
-              }}
-            >
-              Home
-            </Button>
-            <Button
-              component={Link}
-              to="/create"
-              variant={isActive('/create') ? "contained" : "text"}
-              color="primary"
-              sx={{
-                borderRadius: '20px',
-                fontWeight: 600,
-                px: 3,
-                boxShadow: isActive('/create') ? '0 4px 12px rgba(99, 102, 241, 0.2)' : 'none',
-                backgroundColor: isActive('/create') ? 'primary.main' : 'transparent',
-                color: isActive('/create') ? '#ffffff' : 'text.primary',
-                '&:hover': {
-                  backgroundColor: isActive('/create') ? 'primary.dark' : 'rgba(99, 102, 241, 0.08)',
-                  transform: 'translateY(-1px)',
-                }
-              }}
-            >
-              Add Job
-            </Button>
-            <Button
-              href="https://telusko.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="text"
-              sx={{
-                borderRadius: '20px',
-                fontWeight: 600,
-                px: 3,
-                color: 'text.secondary',
-                '&:hover': {
+          {isAuthenticated && (
+            <Stack direction="row" spacing={1} alignItems="center">
+              <Button
+                component={Link}
+                to="/"
+                variant={isActive('/') ? "contained" : "text"}
+                color="primary"
+                sx={{
+                  borderRadius: '20px',
+                  fontWeight: 600,
+                  px: 3,
+                  boxShadow: isActive('/') ? '0 4px 12px rgba(99, 102, 241, 0.2)' : 'none',
+                  backgroundColor: isActive('/') ? 'primary.main' : 'transparent',
+                  color: isActive('/') ? '#ffffff' : 'text.primary',
+                  '&:hover': {
+                    backgroundColor: isActive('/') ? 'primary.dark' : 'rgba(99, 102, 241, 0.08)',
+                    transform: 'translateY(-1px)',
+                  }
+                }}
+              >
+                Home
+              </Button>
+              <Button
+                component={Link}
+                to="/create"
+                variant={isActive('/create') ? "contained" : "text"}
+                color="primary"
+                sx={{
+                  borderRadius: '20px',
+                  fontWeight: 600,
+                  px: 3,
+                  boxShadow: isActive('/create') ? '0 4px 12px rgba(99, 102, 241, 0.2)' : 'none',
+                  backgroundColor: isActive('/create') ? 'primary.main' : 'transparent',
+                  color: isActive('/create') ? '#ffffff' : 'text.primary',
+                  '&:hover': {
+                    backgroundColor: isActive('/create') ? 'primary.dark' : 'rgba(99, 102, 241, 0.08)',
+                    transform: 'translateY(-1px)',
+                  }
+                }}
+              >
+                Add Job
+              </Button>
+              <Button
+                onClick={onLogout}
+                variant="outlined"
+                color="primary"
+                sx={{
+                  borderRadius: '20px',
+                  fontWeight: 600,
+                  px: 3,
+                  border: '1px solid rgba(99, 102, 241, 0.5)',
                   color: 'primary.main',
-                  backgroundColor: 'rgba(99, 102, 241, 0.04)',
-                  transform: 'translateY(-1px)',
-                }
-              }}
-            >
-              Contact Us
-            </Button>
-          </Stack>
+                  '&:hover': {
+                    backgroundColor: 'rgba(99, 102, 241, 0.08)',
+                    transform: 'translateY(-1px)',
+                  }
+                }}
+              >
+                Logout
+              </Button>
+            </Stack>
+          )}
         </Toolbar>
       </Container>
     </AppBar>

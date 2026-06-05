@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './App.css';
 import AllPosts from './components/AllPosts';
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -7,6 +7,33 @@ import Navbar from './components/Navbar';
 import Edit from './components/Edit';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import axios from 'axios';
+import Auth from './components/Auth';
+
+axios.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      config.headers["Authorization"] = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      localStorage.removeItem("token");
+      window.location.reload();
+    }
+    return Promise.reject(error);
+  }
+);
+
 
 const theme = createTheme({
   palette: {
@@ -122,19 +149,35 @@ const theme = createTheme({
 });
 
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem("token"));
+
+  const handleLoginSuccess = () => {
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    setIsAuthenticated(false);
+  };
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
-        <Navbar />
-        <Routes>
-          <Route path='/' element={<AllPosts />} />
-          <Route path="/create" element={<Create />} />
-          <Route path="/edit" element={<Edit />} />
-        </Routes>
+        <Navbar isAuthenticated={isAuthenticated} onLogout={handleLogout} />
+        {isAuthenticated ? (
+          <Routes>
+            <Route path='/' element={<AllPosts />} />
+            <Route path="/create" element={<Create />} />
+            <Route path="/edit" element={<Edit />} />
+          </Routes>
+        ) : (
+          <Auth onLoginSuccess={handleLoginSuccess} />
+        )}
       </BrowserRouter>
     </ThemeProvider>
   );
 }
+
 
 export default App;
